@@ -1,0 +1,22 @@
+name: Publish Kadr mirror
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify and unpack public site
+        run: |
+          echo 'a539660185e7bc33fe4e673b22da88f6ea2bbe112cdb91cfb7b6f8ec9442a208  kadr-site.zip' | sha256sum -c -
+          unzip -q kadr-site.zip -d public
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: public
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

@@ -14,8 +14,8 @@ jobs:
           persist-credentials: false
       - name: Verify and unpack public site
         run: |
-          echo 'a539660185e7bc33fe4e673b22da88f6ea2bbe112cdb91cfb7b6f8ec9442a208  kadr-site.zip' | sha256sum -c -
-          unzip -q kadr-site.zip -d public
+          echo '42f363b5eba3cdee6a8f9761ed19fd9cda06dfeef4e276fff09c12dcd835b9b0  kadr-site-0929.zip' | sha256sum -c -
+          unzip -q kadr-site-0929.zip -d public
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: public

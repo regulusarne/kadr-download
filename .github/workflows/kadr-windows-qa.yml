@@ -19,12 +19,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $results = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30"
           if ($LASTEXITCODE -ne 0) { throw 'Draft lookup failed' }
-          $asset = @($results | ConvertFrom-Json | Where-Object { $_.draft -and $_.name -like 'Kadr Windows 1.0.0*' } | ForEach-Object { $_.assets } | Where-Object { $_.name -eq 'kadr-native-qa-bundle-r4.zip' -and $_.state -eq 'uploaded' })
+          $asset = @($results | ConvertFrom-Json | Where-Object { $_.draft -and $_.name -like 'Kadr Windows 1.0.0*' } | ForEach-Object { $_.assets } | Where-Object { $_.name -eq 'kadr-native-qa-bundle-r5.zip' -and $_.state -eq 'uploaded' })
           if ($asset.Count -ne 1 -or $asset[0].id -notmatch '^[0-9]+$') { throw 'Unique draft asset not found' }
           $file = Join-Path $env:RUNNER_TEMP 'kadr-private-qa.zip'
           Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/octet-stream' } -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/assets/$($asset[0].id)" -OutFile $file -TimeoutSec 90
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($hash -ne 'b62b7595d9d48f196d47cc9b5a84d95e6b96da4d83fa305632a198f804a93604') { throw 'Wrong private QA bundle hash' }
+          if ($hash -ne 'ce575cd2cd3ada6552d44ea847bdcd2d62abe1bf794b869e715ee7e12394519b') { throw 'Wrong private QA bundle hash' }
           Expand-Archive $file -DestinationPath (Join-Path $env:RUNNER_TEMP 'kadr-private-qa')
       - name: Verify installer, native executable, and two room clients
         shell: pwsh

@@ -21,9 +21,6 @@ jobs:
           echo 'ced4b56b6686d78b63bfbb966d155bfda6cbd1ec7cfe851fb01e954d774a9925  kadr-android-1.0-release.zip' | sha256sum -c -
           unzip -oq kadr-android-1.0-release.zip -d public
           test -s public/downloads/Kadr-Android-1.0.apk
-          echo '6ef9c744665c88794e2170fae708e8bc6ac9f1fc42149ed568e4e72fe5e7b4c5  kadr-windows-watch-together-test.zip' | sha256sum -c -
-          unzip -oq kadr-windows-watch-together-test.zip -d public
-          test -s public/downloads/Kadr-Windows-WatchTogether-Test.zip
           test -s public/index.html
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:

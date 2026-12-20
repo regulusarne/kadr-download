@@ -20,8 +20,8 @@ jobs:
           $hash = (Get-FileHash baseline.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($hash -ne 'b2a22bf4e9a8e177b232d85e712d3bf637145a930d36a76f63b49369cc681daf') { throw 'Existing release checksum mismatch' }
           Expand-Archive -LiteralPath baseline.zip -DestinationPath baseline
-          $exe = Get-ChildItem baseline -Recurse -Filter Kadr.exe | Select-Object -First 1
-          if (-not $exe) { throw 'Official Kadr.exe not in the archive' }
+          $exe = Get-ChildItem baseline -Recurse -Filter Kadr-Windows-x64.exe | Select-Object -First 1
+          if (-not $exe) { throw 'Official Kadr-Windows-x64.exe not in the archive' }
           $proc = Start-Process $exe.FullName -PassThru
           try {
             $ok = $false

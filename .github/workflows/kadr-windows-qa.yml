@@ -1,0 +1,45 @@
+name: Kadr native Windows QA
+on:
+  push:
+    branches: [qa/kadr-native-windows]
+    paths: [.github/workflows/kadr-windows-qa.yml]
+permissions: {}
+jobs:
+  baseline:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - name: Launch the existing public Windows release
+        shell: pwsh
+        env:
+          PUBLIC_ZIP: https://regulusarne.github.io/kadr-download/downloads/Kadr-Windows-0.9.32-x64.zip
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe -fsSL --max-time 50 $env:PUBLIC_ZIP -o baseline.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download the existing public release' }
+          $hash = (Get-FileHash baseline.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne 'b2a22bf4e9a8e177b232d85e712d3bf637145a930d36a76f63b49369cc681daf') { throw 'Existing release checksum mismatch' }
+          Expand-Archive -LiteralPath baseline.zip -DestinationPath baseline
+          $exe = Get-ChildItem baseline -Recurse -Filter Kadr.exe | Select-Object -First 1
+          if (-not $exe) { throw 'Official Kadr.exe not in the archive' }
+          $proc = Start-Process $exe.FullName -PassThru
+          try {
+            $ok = $false
+            for ($i = 0; $i -lt 25 -and -not $ok; $i++) {
+              Start-Sleep -Seconds 1
+              $ports = @(47963) + @(Get-NetTCPConnection -OwningProcess $proc.Id -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty LocalPort -Unique)
+              foreach ($port in $ports) {
+                try {
+                  $ui = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 -Uri "http://127.0.0.1:$port/"
+                  if ($ui.StatusCode -eq 200 -and $ui.Content -match 'app\.js') {
+                    $js = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 -Uri "http://127.0.0.1:$port/app.js"
+                    $ok = $js.StatusCode -eq 200 -and $js.Content.Contains('0.9.32')
+                    if ($ok) { Write-Output "Native Windows 0.9.32 launch and embedded assets verified on loopback port $port"; break }
+                  }
+                } catch { }
+              }
+            }
+            if (-not $ok) { throw 'The unchanged baseline did not serve verified Kadr UI' }
+          } finally {
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          }

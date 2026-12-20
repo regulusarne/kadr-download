@@ -21,6 +21,10 @@ jobs:
           echo 'ced4b56b6686d78b63bfbb966d155bfda6cbd1ec7cfe851fb01e954d774a9925  kadr-android-1.0-release.zip' | sha256sum -c -
           unzip -oq kadr-android-1.0-release.zip -d public
           test -s public/downloads/Kadr-Android-1.0.apk
+          echo '2f6270bdbfe12efe8eeb81d0179cd26f89ba99ff3d12982184a1563c8138c042  kadr-windows-1.0-release.zip' | sha256sum -c -
+          unzip -oq kadr-windows-1.0-release.zip -d public
+          echo 'ffb26514948fc06035d1452e9bcde7467ad857cfcd207b4e4e75b5e3ed75af3b  public/downloads/Kadr-Windows-1.0.0-Setup.exe' | sha256sum -c -
+          echo '52ee9ffae2b76a6aace1ce97e8d2f152aa1162ee40e61cf200bb6f2f90675128  public/downloads/Kadr-Windows-1.0.0-x64.zip' | sha256sum -c -
           test -s public/index.html
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
@@ -34,6 +38,3 @@ jobs:
       id-token: write
     environment: github-pages
     steps:
-      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
-        with:
-          artifact_name: github-pages

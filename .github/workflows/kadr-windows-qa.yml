@@ -5,13 +5,13 @@ on:
     paths: [.github/workflows/kadr-windows-qa.yml]
 permissions: {}
 jobs:
-  release:
+  playback:
     runs-on: windows-2022
     timeout-minutes: 12
     permissions:
       contents: write
     steps:
-      - name: Download and validate the private QA bundle
+      - name: Download and verify unpublished QA bundle
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -19,17 +19,31 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $results = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30"
           if ($LASTEXITCODE -ne 0) { throw 'Draft lookup failed' }
-          $asset = @($results | ConvertFrom-Json | Where-Object { $_.draft -and $_.name -like 'Kadr Windows 1.0.0*' } | ForEach-Object { $_.assets } | Where-Object { $_.name -eq 'kadr-native-qa-bundle-r5.zip' -and $_.state -eq 'uploaded' })
+          $asset = @($results | ConvertFrom-Json | Where-Object { $_.draft -and $_.name -like 'Kadr Windows 1.0.0*' } | ForEach-Object { $_.assets } | Where-Object { $_.name -eq 'kadr-hls-native-qa-101.zip' -and $_.state -eq 'uploaded' })
           if ($asset.Count -ne 1 -or $asset[0].id -notmatch '^[0-9]+$') { throw 'Unique draft asset not found' }
-          $file = Join-Path $env:RUNNER_TEMP 'kadr-private-qa.zip'
+          $file = Join-Path $env:RUNNER_TEMP 'kadr-hls-native-qa-101.zip'
           Invoke-WebRequest -UseBasicParsing -Headers @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/octet-stream' } -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/assets/$($asset[0].id)" -OutFile $file -TimeoutSec 90
-          $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($hash -ne 'ce575cd2cd3ada6552d44ea847bdcd2d62abe1bf794b869e715ee7e12394519b') { throw 'Wrong private QA bundle hash' }
-          Expand-Archive $file -DestinationPath (Join-Path $env:RUNNER_TEMP 'kadr-private-qa')
-      - name: Verify installer, native executable, and two room clients
+          if ((Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'c97209a5f939edfc570519b5ffae056b1f720bf9b6b25b90e771ee638bb04dbf') { throw 'Wrong QA bundle checksum' }
+          Expand-Archive $file -DestinationPath (Join-Path $env:RUNNER_TEMP 'kadr-hls-qa')
+      - name: Install exact Windows release candidate and play parameterized HLS
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $qa = Join-Path $env:RUNNER_TEMP 'kadr-private-qa'
-          & (Join-Path $qa 'Run-QA.ps1') -Setup (Join-Path $qa 'Kadr-Windows-1.0.0-Setup.exe') -Proof (Join-Path $qa 'proof.json')
-          Get-Content (Join-Path $env:RUNNER_TEMP 'kadr-native-results/native-result.json')
+          $qa = Join-Path $env:RUNNER_TEMP 'kadr-hls-qa'
+          $setup = Join-Path $qa 'Kadr-Windows-1.0.1-Setup.exe'
+          $install = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw 'NSIS install failed' }
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs/Kadr/Kadr.exe'
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'af59013d3900f95e86481620837246a0fa93196fb624bc702b98746e21a86653') { throw 'Wrong installed executable' }
+          python -m pip install playwright
+          if ($LASTEXITCODE) { throw 'Playwright setup failed' }
+          $app = Start-Process $exe -ArgumentList '--no-browser' -PassThru
+          try {
+            $alive = $null
+            for ($i=0; $i -lt 20; $i++) {
+              try { $alive = Invoke-RestMethod 'http://127.0.0.1:47963/version' -TimeoutSec 1; break } catch { Start-Sleep -Seconds 1 }
+            }
+            if ($alive.version -ne '1.0.1') { throw 'Kadr did not start' }
+            python (Join-Path $qa 'test.py')
+            if ($LASTEXITCODE) { throw 'Playback test failed' }
+          } finally { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue }

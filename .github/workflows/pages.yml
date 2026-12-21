@@ -25,6 +25,11 @@ jobs:
           unzip -oq kadr-windows-1.0-release.zip -d public
           echo 'ffb26514948fc06035d1452e9bcde7467ad857cfcd207b4e4e75b5e3ed75af3b  public/downloads/Kadr-Windows-1.0.0-Setup.exe' | sha256sum -c -
           echo '52ee9ffae2b76a6aace1ce97e8d2f152aa1162ee40e61cf200bb6f2f90675128  public/downloads/Kadr-Windows-1.0.0-x64.zip' | sha256sum -c -
+          echo '1a33d1407576bb293a447f2b7a29c4c1a76bf22377d48038188597dcde3cbe34  kadr-windows-1.0.1-release.zip' | sha256sum -c -
+          unzip -oq kadr-windows-1.0.1-release.zip -d public
+          echo '6b3b46c3857b5a959f53bc8fea0e339221cd6dcd8a1cc431f6715b81589b8d31  public/downloads/Kadr-Windows-1.0.1-Setup.exe' | sha256sum -c -
+          echo 'd99816de8e64cb1bf77ecc8b454d75c872f4adfd033339b47331e81887eaaf11  public/downloads/Kadr-Windows-1.0.1-x64.zip' | sha256sum -c -
+          grep -Fq 'Windows 1.0.1' public/index.html
           test -s public/index.html
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:

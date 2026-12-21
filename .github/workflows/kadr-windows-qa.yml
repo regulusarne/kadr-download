@@ -31,9 +31,30 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $qa = Join-Path $env:RUNNER_TEMP 'kadr-hls-qa'
           $setup = Join-Path $qa 'Kadr-Windows-1.0.1-Setup.exe'
-          $install = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
-          if ($install.ExitCode -ne 0) { throw 'NSIS install failed' }
+          $install = Start-Process $setup -PassThru
+          Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
           $exe = Join-Path $env:LOCALAPPDATA 'Programs/Kadr/Kadr.exe'
+          for ($i=0; $i -lt 120; $i++) {
+            $install.Refresh()
+            if ($install.HasExited) { break }
+            $h = $install.MainWindowHandle
+            if ($h -ne 0) {
+              $root = [Windows.Automation.AutomationElement]::FromHandle($h)
+              $buttons = $root.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
+              foreach ($element in $buttons) {
+                if ($element.Current.ControlType -ne [Windows.Automation.ControlType]::Button -or -not $element.Current.IsEnabled -or $element.Current.IsOffscreen) { continue }
+                $name = $element.Current.Name.Replace('&','')
+                if ($element.Current.AutomationId -ne '1' -and $name -notmatch '^(Далее|Установить|Готово|Next|Install|Finish)') { continue }
+                try { Write-Host "Installer: $name"; $element.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { Write-Host $_.Exception.Message }
+                break
+              }
+            }
+            Start-Sleep -Milliseconds 600
+          }
+          $install.Refresh()
+          if (-not $install.HasExited) { Stop-Process -Id $install.Id -Force; throw 'Interactive installer did not finish' }
+          if ($install.ExitCode -ne 0) { throw "NSIS install failed: $($install.ExitCode)" }
+          Get-Process Kadr -ErrorAction SilentlyContinue | Stop-Process -Force
           if ((Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'af59013d3900f95e86481620837246a0fa93196fb624bc702b98746e21a86653') { throw 'Wrong installed executable' }
           python -m pip install playwright
           if ($LASTEXITCODE) { throw 'Playwright setup failed' }

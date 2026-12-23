@@ -41,6 +41,12 @@ jobs:
           echo 'c2b20fd1c940651f3f5d1cdfb599a338b737167b8854738fe72e512d439f026d  public/downloads/Kadr-Windows-1.0.3-Setup.exe' | sha256sum -c -
           echo '78ae1dd8d964317c5341a880c4213e8f09c4252fe37dc1db5d2969715049fa55  public/downloads/Kadr-Windows-1.0.3-x64.zip' | sha256sum -c -
           grep -Fq 'Windows 1.0.3' public/index.html
+          echo '6fdb0509e923b4830d534fd60f4f4801ac704febcc93562a4e669f6b4e5d67be  kadr-1.0.4-release.zip' | sha256sum -c -
+          unzip -oq kadr-1.0.4-release.zip -d public
+          echo 'ca8d7954ae9d9d7d0b033b919309559163ce0c6567f6683d91c402f206a9032d  public/downloads/Kadr-Windows-1.0.4-Setup.exe' | sha256sum -c -
+          echo '798c405989b31d4c9b695d4167959d0945f7388b5fd9c60117e4849f8145d241  public/downloads/Kadr-Windows-1.0.4-x64.zip' | sha256sum -c -
+          echo '7478cf3b3b15fd0bd28feccc434ef20fb8caa4688fb29ecd86547c5249a9fcda  public/downloads/Kadr-Android-Manga-1.0.4.apk' | sha256sum -c -
+          grep -Fq 'Android 1.0.4 · Windows 1.0.4' public/index.html
           test -s public/index.html
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
